@@ -1,0 +1,27 @@
+[
+  {
+    "question": "How does Reciprocal Rank Fusion combine semantic and keyword retrieval?",
+    "expected_keywords": ["reciprocal rank fusion", "rrf", "semantic", "bm25"],
+    "expected_doc_hint": "rag_architecture"
+  },
+  {
+    "question": "What are the main advantages of chunk overlap in document intelligence pipelines?",
+    "expected_keywords": ["overlap", "context", "boundary", "chunk"],
+    "expected_doc_hint": "rag_architecture"
+  },
+  {
+    "question": "What evaluation metrics are recommended for measuring retrieval quality?",
+    "expected_keywords": ["precision", "recall", "mrr", "latency"],
+    "expected_doc_hint": "rag_architecture"
+  },
+  {
+    "question": "What F1 score and latency did the Transformer baseline achieve?",
+    "expected_keywords": ["transformer", "f1", "latency", "benchmark"],
+    "expected_doc_hint": "benchmark"
+  },
+  {
+    "question": "How does prompt injection protection handle untrusted document content?",
+    "expected_keywords": ["untrusted", "data", "instruction", "injection"],
+    "expected_doc_hint": "rag_architecture"
+  }
+]

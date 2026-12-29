@@ -1,0 +1,41 @@
+# Environment & secrets
+.env
+backend/.env
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Databases & local generated data
+*.db
+*.sqlite
+*.sqlite3
+backend/data/
+backend/data_backup_*/
+data/
+data_backup_*/
+storage/
+uploads/
+indexes/
+*.faiss
+*.pkl
+*.npy
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

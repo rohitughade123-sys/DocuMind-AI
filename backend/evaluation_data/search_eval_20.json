@@ -1,0 +1,22 @@
+[
+  { "query": "architecture", "type": "keyword", "expected_doc_hint": "rag_architecture", "expected_keywords": ["hybrid", "rag", "retrieval"] },
+  { "query": "Reciprocal Rank Fusion", "type": "keyword", "expected_doc_hint": "rag_architecture", "expected_keywords": ["rrf", "fusion", "rank"] },
+  { "query": "BM25", "type": "keyword", "expected_doc_hint": "rag_architecture", "expected_keywords": ["bm25", "keyword"] },
+  { "query": "chunk overlap", "type": "keyword", "expected_doc_hint": "rag_architecture", "expected_keywords": ["overlap", "boundary", "chunk"] },
+  { "query": "prompt injection", "type": "keyword", "expected_doc_hint": "rag_architecture", "expected_keywords": ["injection", "untrusted", "data"] },
+  { "query": "How do you merge lexical and vector search rankings?", "type": "conceptual", "expected_doc_hint": "rag_architecture", "expected_keywords": ["reciprocal", "rrf", "semantic", "bm25"] },
+  { "query": "Why keep overlapping text between consecutive segments?", "type": "conceptual", "expected_doc_hint": "rag_architecture", "expected_keywords": ["overlap", "context", "boundary"] },
+  { "query": "How can untrusted uploaded files be kept from hijacking instructions?", "type": "conceptual", "expected_doc_hint": "rag_architecture", "expected_keywords": ["untrusted", "delimiter", "injection"] },
+  { "query": "What metrics evaluate document retrieval quality?", "type": "technical", "expected_doc_hint": "rag_architecture", "expected_keywords": ["precision", "recall", "mrr", "latency"] },
+  { "query": "What is the scaled dot-product attention formula?", "type": "definition", "expected_doc_hint": "transformer", "expected_keywords": ["attention", "softmax", "query", "key", "value"] },
+  { "query": "Compare updating model weights versus injecting external context at inference", "type": "conceptual", "expected_doc_hint": "transformer", "expected_keywords": ["fine-tuning", "rag", "weights", "retraining"] },
+  { "query": "What replaced recurrent layers in Transformers?", "type": "technical", "expected_doc_hint": "transformer", "expected_keywords": ["self-attention", "multi-head", "recurrent"] },
+  { "query": "Which retrieval method has the best F1 and MRR score?", "type": "technical", "expected_doc_hint": "benchmark", "expected_keywords": ["f1", "mrr", "reranker", "hybrid"] },
+  { "query": "How much RAM does the BM25 baseline require?", "type": "keyword", "expected_doc_hint": "benchmark", "expected_keywords": ["bm25", "ram", "0.2"] },
+  { "query": "What is the latency of dense MiniLM embeddings?", "type": "technical", "expected_doc_hint": "benchmark", "expected_keywords": ["minilm", "latency", "28.1"] },
+  { "query": "How are workspaces kept separate from each other?", "type": "conceptual", "expected_doc_hint": "research_notes", "expected_keywords": ["workspace", "isolate", "leak"] },
+  { "query": "Why handle both acronyms and paraphrased queries together?", "type": "conceptual", "expected_doc_hint": "research_notes", "expected_keywords": ["bm25", "acronyms", "paraphrased"] },
+  { "query": "Summarize the platform hybrid architecture overview", "type": "multi_doc", "expected_doc_hint": "overview_deck", "expected_keywords": ["hybrid", "local", "llm"] },
+  { "query": "What are the limitations of scanned PDFs?", "type": "definition", "expected_doc_hint": "rag_architecture", "expected_keywords": ["scanned", "tesseract", "ocr"] },
+  { "query": "quantum entanglement photosynthesis recipe for chocolate cake", "type": "no_answer", "expected_doc_hint": "", "expected_keywords": [] }
+]

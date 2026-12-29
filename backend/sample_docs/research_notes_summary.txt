@@ -1,0 +1,5 @@
+Research Notes: Document Intelligence
+
+Key Finding: Combining BM25 keyword retrieval with dense semantic vectors handles both exact acronyms (like F1, MRR, and API error codes) and paraphrased conceptual queries.
+
+Security Note: Always validate file types, sanitize filenames to prevent path traversal, and isolate vector indexes by workspace_id so documents from one project never leak into another.
