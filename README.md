@@ -2,7 +2,24 @@
 
 **Advanced Document Intelligence, Research & Learning Platform**
 
-DocuMind AI is a full-stack NLP, LLM, and Hybrid RAG workspace built for serious document research, semantic search, grounded question answering, AI-powered studying, and structured extraction — engineered to run comfortably on an **8 GB RAM laptop** (with optional GPU/SentenceTransformer acceleration).
+DocuMind AI is a full-stack NLP, LLM, and Hybrid RAG workspace built for students, researchers, and professionals. Upload PDFs, DOCX, PPTX, XLSX, and TXT files to search by meaning or exact keyword, chat with verified inline page citations, render mathematical equations cleanly with KaTeX, generate grounded quizzes and study notes, analyze research papers, extract structured JSON, and explore an evidence-backed knowledge graph.
+
+---
+
+## Core Features
+
+- **Document Library & Ingestion** — Drag-and-drop multi-file upload (`PDF`, `DOCX`, `PPTX`, `XLSX`, `TXT`), table extraction, SHA-256 duplicate detection, scanned PDF detection + Tesseract OCR hook, collections/folders, and explicit page-level error reporting.
+- **Smart Search (Hybrid RRF)** — Combines stopword-filtered **BM25** lexical search with **dense semantic embeddings**, weighted Reciprocal Rank Fusion (RRF), reference/TOC demotion, Jaccard deduplication, model-calibrated relevance thresholds, highlighted snippets, jump-to-page Document Viewer, and an optional expandable **Search Diagnostics** panel.
+- **AI Chat with Verified Citations** — Multi-document RAG conversations powered by **Gemini API** (`gemini-2.5-flash`), response style controls, inline `[Source N]` citation verification, expandable evidence passages, retrieval debug view, persistent history, and prompt-injection protection.
+- **KaTeX Math Rendering** — Consistent inline & display equation rendering across AI Chat, Study Notes, Research Workspace, and Document Viewer with graceful fallback for malformed LaTeX.
+- **Study Assistant** — Grounded chapter/topic/revision notes, interactive AI Quiz Generator with grading and source citations, flip flashcards with CSV export, revision plans, and concept explainer.
+- **Research Workspace & Document Analysis** — Research paper extraction, multi-paper comparison matrix (CSV/XLSX export), literature review drafts, side-by-side document comparison, and validated JSON/CSV/XLSX structured extraction.
+- **Knowledge Graph** — Interactive SVG concept graph built strictly from evidence-backed page co-occurrences.
+- **Analytics & RAG Evaluation** — Live Recharts dashboard, API usage estimates, and retrieval benchmark suite (`Precision@5`, `Recall@5`, `MRR`, `NDCG@5`, latency).
+- **Loginless Anonymous Workspaces** — Optional `PUBLIC_SESSION_MODE=true` gives every visitor a cryptographically isolated temporary workspace with 30-minute inactivity expiry, best-effort `pagehide` beacon cleanup, and scheduled backend deletion of DB rows, embeddings, files, and vector caches.
+
+### Screenshots
+*Screenshots will be added after live deployment verification.*
 
 ---
 
@@ -10,90 +27,74 @@ DocuMind AI is a full-stack NLP, LLM, and Hybrid RAG workspace built for serious
 
 ```mermaid
 flowchart LR
-    U[React + TypeScript + Tailwind UI] -->|REST API| API[FastAPI Backend]
-    API --> ING[Ingestion Pipeline\nPyMuPDF / DOCX / PPTX / XLSX / TXT / OCR]
-    ING --> DB[(SQLite / PostgreSQL-ready\nSQLAlchemy)]
-    ING --> CHK[Sentence-Aware Chunker\nPage Provenance + Overlap]
-    CHK --> EMB[Local Embeddings\nSentenceTransformers or Hashing-384]
-    EMB --> VS[(Incremental Vector Store\nFAISS / NumPy per workspace)]
-    API --> RET[Hybrid Retriever\nSemantic + BM25 + RRF Fusion]
-    VS --> RET
-    DB --> RET
-    RET --> RAG[RAG Engine\nPrompt-Injection Guard + Citation Mapping]
-    RAG --> LLM[Provider-Independent LLM Layer\nGemini API / OpenAI-Compatible]
-    API --> EVAL[RAG Evaluation Suite\nP@K, R@K, MRR, Latency]
+    U["User Browser\n(No Login Required)"] --> FE["Vercel Free\nReact + TypeScript + Vite + KaTeX"]
+    FE -->|HTTPS + X-Session-Token| BE["Render Free (512 MB RAM)\nFastAPI Lightweight Docker"]
+    BE --> DB[("Supabase Free\nPostgreSQL + embedding_blob")]
+    BE --> ST[("Supabase Storage Free\nPrivate Bucket (1 GB)")]
+    BE --> LLM["Gemini API Free Tier\ngemini-2.5-flash"]
+    BE --> EMB["Gemini Embeddings Free Tier\ngemini-embedding-001 (768-dim)"]
 ```
 
-### Hybrid Local + External API Design
-- **Local Processing (Works 100% Offline, No API Key Required)**:
-  - Multi-format document parsing (`PDF`, `DOCX`, `PPTX`, `XLSX`, `TXT`)
-  - Scanned PDF detection + Tesseract OCR hook with explicit page error reporting
-  - Table extraction & document classification
-  - Duplicate detection (SHA-256) & incremental per-document vector indexing
-  - Semantic, BM25 keyword, and Hybrid Reciprocal Rank Fusion (RRF) search
-  - Offline heuristic entity/figure extraction & evidence-grounded Knowledge Graph
-  - Retrieval evaluation suite (`Precision@K`, `Recall@K`, `MRR`, latency, context relevance)
-- **External LLM Processing (Provider-Independent)**:
-  - Google Gemini API (`gemini-2.5-flash` default) or any OpenAI-compatible endpoint
-  - Multi-document RAG Chat with verified inline citations & follow-ups
-  - AI Study Assistant: Notes, Quiz Generator & Grader, Flip Flashcards, Revision Plans, Concept Explainer
-  - Research Workspace: Paper Analysis, Multi-Paper Comparison Matrix (CSV/Excel export), Literature Review Draft
-  - Document Comparison & LLM Structured JSON/Key-Value/Table Extraction
+### Local vs. Production Embedding Configuration
+
+| Mode | `EMBEDDING_PROVIDER` | Model | Dimension | RAM Usage | Use Case |
+| :--- | :---: | :--- | :---: | :---: | :--- |
+| **Local Dev (default)** | `local` | `sentence-transformers/all-MiniLM-L6-v2` | 384 | ~605 MB | Offline laptop development (CPU PyTorch) |
+| **Production (Render Free)** | `gemini` | `gemini-embedding-001` | 768 | **~185 MB** | Fits comfortably inside Render Free 512 MB RAM |
+
+Vectors store both `model_name` and `dimension` metadata inside PostgreSQL (`chunks.embedding_blob`) and local cache files, so embeddings from different models are **never silently mixed** and active sessions survive ephemeral container restarts.
+
+### Measured 20-Query Search Benchmark
+
+| Provider & Mode | Precision@5 | Recall@5 | MRR | NDCG@5 | Avg Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| MiniLM (local) — BM25 Keyword | 0.221 | 0.895 | 0.860 | 0.856 | 2.92 ms |
+| MiniLM (local) — Semantic | 0.232 | 0.895 | 0.860 | 0.864 | 28.52 ms |
+| MiniLM (local) — Hybrid RRF | 0.242 | 0.895 | 0.860 | 0.862 | 10.75 ms |
+| Gemini 768-d — Semantic | **0.284** | **1.000** | **0.912** | **0.931** | 533 ms *(uncached)* |
+| Gemini 768-d — Hybrid RRF | **0.284** | **1.000** | **0.899** | **0.917** | 7.22 ms *(cached)* |
 
 ---
 
-## Key Features
+## Tech Stack
 
-1. **Overview Dashboard** — Real workspace stats, recent activity log, quick actions, and live LLM status banner.
-2. **Document Library** — Drag-and-drop multi-file upload, collections/folders, duplicate detection, file/category filters, reprocess & delete, failed-page warning reporting.
-3. **AI Chat** — Persistent multi-conversation history, document scope selector, response style selector (`balanced`, `simple`, `technical`, `step_by_step`, `concise`, `bullets`, `table`), retrieval mode toggle, verified expandable citation cards, retrieval debug inspector, save/copy answers, follow-up suggestions.
-4. **Smart Search** — Semantic, BM25 keyword, and Hybrid RRF search with document/type/category/page filters, highlighted snippets, score breakdown, jump-to-page viewer, saved searches.
-5. **Study Assistant** — Intelligent notes (8 modes), AI Quiz Generator (MCQ, True/False, Fill-in-Blank, Short Answer, Conceptual, Application) with grading & source explanations, Flashcards with flip cards & CSV export, Study Plans, Concept Explainer.
-6. **Research Workspace** — Structured research paper extraction, multi-paper comparison matrix (CSV/XLSX export), literature review draft.
-7. **Document Analysis** — Side-by-side document comparison and validated JSON/CSV/XLSX structured extraction (offline NER + LLM modes).
-8. **Knowledge Graph** — Interactive SVG concept graph built strictly from evidence-backed co-occurrences with clickable node passages.
-9. **Analytics & RAG Evaluation** — Live Recharts visualizations, real API usage/cost tracking, and benchmark runner computing Precision@5, Recall@5, MRR, latency, and context relevance.
-10. **Integrated Document Viewer** — Page navigation, thumbnails, zoom, in-page highlight search, original PDF preview, extracted tables, and quick explain-selection panel.
+- **Backend**: Python 3.10, FastAPI, SQLAlchemy 2.0, Pydantic v2, HTTPX, PyMuPDF, python-docx, python-pptx, openpyxl, rank-bm25, scikit-learn, NumPy.
+- **Embeddings**: `sentence-transformers/all-MiniLM-L6-v2` (local) / `gemini-embedding-001` 768-d (production).
+- **LLM**: Provider-independent integration layer with **Google Gemini API** (`gemini-2.5-flash`).
+- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, KaTeX (`remark-math`, `rehype-katex`), Recharts, Lucide Icons.
+- **Database & Storage**: SQLite (local) / Supabase PostgreSQL + Supabase Storage (production).
 
 ---
 
-## Security & Reliability
+## Local Installation
 
-- File type and size validation (`MAX_UPLOAD_SIZE_MB`)
-- Filename sanitization and resolved path traversal protection
-- Workspace-level isolation in both SQL queries and per-document vector index directories
-- Prompt-injection pattern detection and XML delimiter neutralization for untrusted document text
-- Sliding-window rate limiter on chat endpoints
-- Honest API error handling: missing keys never produce fake/simulated AI responses
-
----
-
-## Quick Start
-
-### 1. Environment Configuration
-Copy `.env.example` to `.env` in the project root and add your API key:
+### 1. Environment Setup
+Copy `.env.example` to `.env` in the project root and add your Gemini API key:
 
 ```env
 LLM_PROVIDER=gemini
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
+EMBEDDING_PROVIDER=local
 ```
 
-*(Never commit `.env` or API keys to Git. Local parsing, indexing, search, offline NER, knowledge graph, and evaluation work without an API key.)*
-
-### 2. Backend Setup (FastAPI)
+### 2. Backend
 
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# Optional for local offline semantic embeddings (CPU):
+.\.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+.\.venv\Scripts\python.exe -m pip install sentence-transformers
+# Generate sample docs and start API:
 .\.venv\Scripts\python.exe scripts\create_sample_docs.py
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-API interactive docs: `http://localhost:8000/docs`
+Interactive API docs: `http://localhost:8000/docs`
 
-### 3. Frontend Setup (React + Vite + Tailwind)
+### 3. Frontend
 
 ```powershell
 cd frontend
@@ -109,20 +110,25 @@ Application URL: `http://localhost:5173`
 backend\.venv\Scripts\python.exe -m pytest backend\tests -v
 ```
 
-Latest test run: **13/13 passed** (mocked external LLM calls, no paid API calls required).
+Latest verified test run: **19/19 passed** (ingestion, chunking, hybrid search, RAG citations, anonymous session isolation, DB vector restart recovery, expired-session cleanup, security & prompt-injection guards, quiz grading, knowledge graph).
 
 ---
 
-## Optional Enhancements (8 GB RAM Friendly)
+## Zero-Cost Production Deployment Architecture (₹0/month)
 
-- **Dense Neural Embeddings**: `pip install sentence-transformers faiss-cpu` enables `all-MiniLM-L6-v2` embeddings and FAISS indexing (falls back cleanly to lightweight local 384-dim HashingVectorizer + NumPy cosine search when not installed).
-- **Scanned PDF OCR**: Install [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) and set `TESSERACT_CMD` in `.env` if not on `PATH`.
+See [DEPLOY.md](DEPLOY.md) and [render.yaml](render.yaml) for the complete blueprint:
+- **Frontend**: Vercel Hobby Free (`VITE_API_BASE_URL` → Render URL)
+- **Backend**: Render Free Docker Web Service (512 MB RAM, `EMBEDDING_PROVIDER=gemini`)
+- **Database**: Supabase Free PostgreSQL (500 MB)
+- **File Storage**: Supabase Storage Free (1 GB private bucket)
+- **AI & Embeddings**: Gemini API Free Tier (`gemini-2.5-flash` + `gemini-embedding-001`)
 
 ---
 
-## Honest Disclosures & Known Limitations
+## Free-Tier Limitations & Disclosures
 
-- **External API Dependency**: Generative features (RAG answer synthesis, quizzes, notes, flashcards, research reports, document comparison, LLM extraction) require a valid `GEMINI_API_KEY` or `OPENAI_API_KEY`. Without a key, DocuMind AI honestly displays the missing-key notice and still returns real locally retrieved evidence passages.
-- **Tesseract Binary**: Scanned image-only PDFs require Tesseract OCR installed on the host OS; otherwise DocuMind flags those pages explicitly in the document status.
-- **Single-User Local Mode**: Built as a local-first portfolio platform using SQLite (easily migrated to PostgreSQL via `DATABASE_URL`). Multi-user authentication is not enabled by default.
-- **API Cost Estimates**: Cost tracking in Analytics uses approximate per-token rates and is labeled as an estimate.
+- **Render Free Sleep**: Spins down after 15 minutes of inactivity (~50s cold start on the next request).
+- **Supabase Pause**: Free projects pause after 7 days of inactivity.
+- **Gemini Free Tier Quotas**: Subject to Google AI Studio RPM/TPM/RPD limits (per-session limits protect your quota).
+- **Tesseract OCR**: Scanned image-only PDFs require Tesseract installed on the host OS; otherwise DocuMind explicitly reports page warnings.
+- **Temporary Workspaces**: In `PUBLIC_SESSION_MODE=true`, all uploaded documents, embeddings, and chat history are temporary and automatically deleted after session close or 30 minutes of inactivity.
