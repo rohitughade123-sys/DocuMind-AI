@@ -12,11 +12,29 @@ from app.core.security import compute_sha256, safe_resolve_path, validate_file_u
 from app.models.db_models import ActivityLog, Chunk, Document, DocumentPage
 from app.services.chunker import chunk_pages
 from app.services.embeddings import embed_texts, get_active_embedding_model_name
-from app.services.parser import parse_document
+from app.services.parser import _strip_nul, parse_document
 from app.services.storage_service import upload_bytes_to_object_storage
 from app.services.vector_store import WorkspaceVectorStore
 
 logger = logging.getLogger(__name__)
+
+_MIME_MAP = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".txt": "text/plain",
+}
+
+
+def _clean_json(val):
+    if isinstance(val, str):
+        return val.replace("\x00", "")
+    if isinstance(val, list):
+        return [_clean_json(x) for x in val]
+    if isinstance(val, dict):
+        return {str(k).replace("\x00", ""): _clean_json(v) for k, v in val.items()}
+    return val
 
 
 def log_activity(db: Session, workspace_id: int, action: str, description: str, metadata: Optional[dict] = None) -> None:
@@ -61,8 +79,9 @@ def create_document_record(
     stored_name = f"{ts}_{clean_name}"
     target = safe_resolve_path(ws_upload_dir, ws_upload_dir / stored_name)
     target.write_bytes(file_bytes)
-    # Persist original file in Supabase Storage when configured (ephemeral host safety)
-    upload_bytes_to_object_storage(f"ws_{workspace_id}/{stored_name}", file_bytes)
+    # Persist original file in Supabase Storage with accurate MIME type (matches bucket allowed_mime_types)
+    mime = _MIME_MAP.get(ext.lower(), "application/octet-stream")
+    upload_bytes_to_object_storage(f"ws_{workspace_id}/{stored_name}", file_bytes, content_type=mime)
 
     doc = Document(
         workspace_id=workspace_id,
@@ -110,31 +129,31 @@ def process_document(db: Session, document_id: int) -> Document:
 
         doc.progress = 45
         doc.status_message = f"Extracted {len(parsed.pages)} pages. Storing page-level content..."
-        doc.title = parsed.title or doc.title
-        doc.author = parsed.author
-        doc.category = parsed.category
-        doc.language = parsed.language
-        doc.doc_metadata = parsed.metadata
+        doc.title = _strip_nul(parsed.title or doc.title)[:300]
+        doc.author = _strip_nul(parsed.author)[:200]
+        doc.category = _strip_nul(parsed.category)[:80]
+        doc.language = _strip_nul(parsed.language)[:20]
+        doc.doc_metadata = _clean_json(parsed.metadata)
         doc.page_count = len(parsed.pages)
         doc.word_count = parsed.total_words
         doc.table_count = parsed.table_count
         doc.is_scanned = parsed.is_scanned
         doc.ocr_used = parsed.ocr_used
         doc.ocr_confidence = parsed.ocr_confidence
-        doc.failed_pages = parsed.failed_pages
+        doc.failed_pages = _clean_json(parsed.failed_pages)
 
         for p in parsed.pages:
             db.add(
                 DocumentPage(
                     document_id=doc.id,
                     page_number=p.page_number,
-                    text=p.text,
-                    tables=p.tables,
+                    text=_strip_nul(p.text),
+                    tables=_clean_json(p.tables),
                     word_count=p.word_count,
                     used_ocr=p.used_ocr,
-                    ocr_error=p.ocr_error,
+                    ocr_error=_strip_nul(p.ocr_error),
                     extraction_status=p.extraction_status,
-                    heading=p.heading,
+                    heading=_strip_nul(p.heading)[:300],
                 )
             )
         db.commit()
@@ -157,11 +176,11 @@ def process_document(db: Session, document_id: int) -> Document:
                 document_id=doc.id,
                 page_number=ch.page_number,
                 chunk_index=ch.chunk_index,
-                content=ch.content,
+                content=_strip_nul(ch.content),
                 token_count=ch.token_count,
                 char_start=ch.char_start,
                 char_end=ch.char_end,
-                section_heading=ch.section_heading,
+                section_heading=_strip_nul(ch.section_heading)[:300],
                 content_type=ch.content_type,
                 prompt_injection_flagged=ch.prompt_injection_flagged,
             )

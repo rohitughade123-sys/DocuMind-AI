@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -13,6 +13,7 @@ from app.core.security import rate_limiter
 from app.models.db_models import Document, DocumentPage, Workspace
 from app.services.ingestion import create_document_record, log_activity, process_document
 from app.services.session_service import resolve_session_workspace
+from app.services.storage_service import download_bytes_from_object_storage
 from app.services.vector_store import WorkspaceVectorStore
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -195,8 +196,6 @@ def download_document_file(document_id: int, db: Session = Depends(get_db)):
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found.")
     path = Path(doc.stored_path)
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="Original file not found on disk.")
     media_types = {
         "pdf": "application/pdf",
         "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -204,10 +203,20 @@ def download_document_file(document_id: int, db: Session = Depends(get_db)):
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "txt": "text/plain; charset=utf-8",
     }
+    mt = media_types.get(doc.file_type, "application/octet-stream")
+    if not path.exists():
+        remote_bytes = download_bytes_from_object_storage(f"ws_{doc.workspace_id}/{doc.filename}")
+        if remote_bytes is not None:
+            return Response(
+                content=remote_bytes,
+                media_type=mt,
+                headers={"Content-Disposition": f'inline; filename="{doc.original_filename}"'},
+            )
+        raise HTTPException(status_code=404, detail="Original file not found.")
     return FileResponse(
         path=str(path),
         filename=doc.original_filename,
-        media_type=media_types.get(doc.file_type, "application/octet-stream"),
+        media_type=mt,
         headers={"Content-Disposition": f'inline; filename="{doc.original_filename}"'},
     )
 

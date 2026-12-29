@@ -51,6 +51,13 @@ class ParsedDocument:
     total_words: int = 0
 
 
+def _strip_nul(value: Any) -> str:
+    """Remove NUL (0x00) characters which PostgreSQL strictly forbids in TEXT/JSON strings."""
+    if value is None:
+        return ""
+    return str(value).replace("\x00", "")
+
+
 def _detect_heading(text: str) -> str:
     for line in text.splitlines():
         s = line.strip()
