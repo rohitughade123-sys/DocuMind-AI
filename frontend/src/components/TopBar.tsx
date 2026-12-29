@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Moon, Plus, Sun } from 'lucide-react';
+import { Github, Moon, Plus, Sun } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { api } from '../api/client';
 import { Workspace } from '../types';
@@ -75,6 +75,17 @@ export const TopBar: React.FC = () => {
             Temporary anonymous session • auto-deletes on close/expiry
           </span>
         )}
+        <a
+          href="https://github.com/rohitughade123-sys/DocuMind-AI"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium transition-colors"
+          title="View source code on GitHub"
+          aria-label="View DocuMind AI on GitHub"
+        >
+          <Github className="w-4 h-4" />
+          <span className="hidden sm:inline">GitHub</span>
+        </a>
         <button
           onClick={toggleTheme}
           className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"

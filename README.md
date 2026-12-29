@@ -2,7 +2,8 @@
 
 **Advanced Document Intelligence, Research & Learning Platform**
 
-**Live Public App (No Login Required):** [https://documind-ai-opal.vercel.app](https://documind-ai-opal.vercel.app)  
+**Live Demo (No Login Required):** [https://documind-ai-opal.vercel.app](https://documind-ai-opal.vercel.app)  
+**GitHub Repository:** [https://github.com/rohitughade123-sys/DocuMind-AI](https://github.com/rohitughade123-sys/DocuMind-AI)  
 **Backend API Health:** [https://documind-ai-backend-4rws.onrender.com/api/health](https://documind-ai-backend-4rws.onrender.com/api/health)  
 **Monthly Cost:** **₹0 / $0** (Vercel Hobby Free + Render Free + Supabase Free + Gemini Free Tier)
 
@@ -25,7 +26,38 @@ DocuMind AI is a full-stack NLP, LLM, and Hybrid RAG workspace built for student
 - **Loginless Anonymous Workspaces** — Optional `PUBLIC_SESSION_MODE=true` gives every visitor a cryptographically isolated temporary workspace with 30-minute inactivity expiry, best-effort `pagehide` beacon cleanup, and scheduled backend deletion of DB rows, embeddings, files, and vector caches.
 
 ### Screenshots
-*Screenshots will be added after live deployment verification.*
+
+#### Overview Dashboard
+![DocuMind AI Overview Dashboard](docs/screenshots/overview.png)
+*Main workspace overview displaying real indexed document counts, pages/chunks processed, conversations, and quick actions.*
+
+#### Document Library (`My Documents`)
+![DocuMind AI Document Library](docs/screenshots/document-library.png)
+*Drag-and-drop multi-format upload interface (`PDF`, `DOCX`, `PPTX`, `XLSX`, `TXT`) with real processing status, collections, and filters.*
+
+#### Integrated Document Viewer
+![DocuMind AI Document Viewer](docs/screenshots/document-viewer.png)
+*Slide-over document viewer displaying extracted page content, thumbnails, zoom, in-page highlight search, and quick explain-selection.*
+
+#### Smart Search (Hybrid RRF)
+![DocuMind AI Smart Search](docs/screenshots/smart-search.png)
+*Hybrid semantic + BM25 search with relevance indicators, highlighted snippets, jump-to-page navigation, and expandable Search Diagnostics.*
+
+#### AI Chat with Verified Citations
+![DocuMind AI Chat with Citations](docs/screenshots/ai-chat.png)
+*Document-grounded Gemini RAG chat with KaTeX formula rendering, inline `[Source N]` citations, and expandable verified evidence cards.*
+
+#### Study Assistant
+![DocuMind AI Study Assistant](docs/screenshots/study-assistant.png)
+*Source-grounded quiz generator, intelligent notes, flip flashcards, revision plans, and concept explainer.*
+
+#### Research Workspace
+![DocuMind AI Research Workspace](docs/screenshots/research-workspace.png)
+*Structured paper analysis, multi-paper comparison matrices (CSV/Excel export), and literature review drafts.*
+
+#### Analytics & RAG Evaluation
+![DocuMind AI Analytics and RAG Evaluation](docs/screenshots/analytics-eval.png)
+*Live workspace analytics paired with a real retrieval benchmark runner measuring `Precision@5`, `Recall@5`, `MRR`, latency, and context relevance.*
 
 ---
 
