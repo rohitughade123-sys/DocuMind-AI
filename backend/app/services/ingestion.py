@@ -13,6 +13,7 @@ from app.models.db_models import ActivityLog, Chunk, Document, DocumentPage
 from app.services.chunker import chunk_pages
 from app.services.embeddings import embed_texts, get_active_embedding_model_name
 from app.services.parser import parse_document
+from app.services.storage_service import upload_bytes_to_object_storage
 from app.services.vector_store import WorkspaceVectorStore
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,8 @@ def create_document_record(
     stored_name = f"{ts}_{clean_name}"
     target = safe_resolve_path(ws_upload_dir, ws_upload_dir / stored_name)
     target.write_bytes(file_bytes)
+    # Persist original file in Supabase Storage when configured (ephemeral host safety)
+    upload_bytes_to_object_storage(f"ws_{workspace_id}/{stored_name}", file_bytes)
 
     doc = Document(
         workspace_id=workspace_id,
@@ -176,6 +179,12 @@ def process_document(db: Session, document_id: int) -> Document:
         model_name = get_active_embedding_model_name()
         if db_chunks:
             vectors = embed_texts([c.content for c in db_chunks])
+            # Persist embeddings directly inside the database so they survive ephemeral disk restarts
+            for row, vec in zip(db_chunks, vectors):
+                row.embedding_blob = vec.astype("float32").tobytes()
+                row.embedding_model_name = model_name
+                db.add(row)
+            db.commit()
             vs.save_document_vectors(
                 document_id=doc.id,
                 chunk_ids=[c.id for c in db_chunks],

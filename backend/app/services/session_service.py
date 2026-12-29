@@ -10,6 +10,7 @@ from typing import Optional, Tuple
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.services.storage_service import delete_workspace_objects
 from app.models.db_models import (
     APIUsageLog,
     ActivityLog,
@@ -113,6 +114,13 @@ def delete_workspace_completely(db: Session, workspace_id: int) -> bool:
     ws_upload_dir = settings.upload_path / f"ws_{workspace_id}"
     ws_index_dir = settings.index_path / f"ws_{workspace_id}"
 
+    # Capture uploaded filenames before deleting DB rows so object storage can be cleaned up
+    stored_filenames = [
+        d.filename
+        for d in db.query(Document.filename).filter(Document.workspace_id == workspace_id).all()
+        if d.filename
+    ]
+
     # Remove related non-cascaded workspace records explicitly
     for model in (
         APIUsageLog,
@@ -141,7 +149,11 @@ def delete_workspace_completely(db: Session, workspace_id: int) -> bool:
     db.delete(ws)
     db.commit()
 
-    # Delete files and vector indexes from storage
+    # Delete uploaded objects from persistent object storage (Supabase Storage) if configured
+    if stored_filenames:
+        delete_workspace_objects(workspace_id, stored_filenames)
+
+    # Delete local files and vector cache directories
     for target in (ws_upload_dir, ws_index_dir):
         if target.exists():
             try:

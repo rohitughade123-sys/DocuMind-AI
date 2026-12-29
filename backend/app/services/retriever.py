@@ -5,6 +5,7 @@ import re
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+import numpy as np
 from rank_bm25 import BM25Okapi
 from sqlalchemy.orm import Session
 
@@ -127,7 +128,13 @@ def _ensure_vectors_current(
     allowed_docs: List[Document],
     active_model_name: str,
 ) -> int:
-    """Re-embed only documents whose vectors are missing or built with a previous embedding model."""
+    """Ensure local vector cache matches active model.
+
+    Restart-safe recovery order:
+      1. Restore vectors directly from persistent DB `Chunk.embedding_blob` (zero re-embedding).
+      2. If DB blobs are missing or built with a different model, re-embed from `Chunk.content`
+         and persist back to both DB and local cache.
+    """
     reindexed = 0
     for doc in allowed_docs:
         if not vs.needs_reindex(doc.id, active_model_name):
@@ -140,7 +147,29 @@ def _ensure_vectors_current(
         )
         if not chunks:
             continue
+
+        # Fast path: restore directly from persistent DB blobs after ephemeral disk restart
+        all_have_matching_blob = all(
+            c.embedding_blob is not None and c.embedding_model_name == active_model_name
+            for c in chunks
+        )
+        if all_have_matching_blob:
+            restored = np.vstack([np.frombuffer(c.embedding_blob, dtype=np.float32) for c in chunks])
+            vs.save_document_vectors(
+                document_id=doc.id,
+                chunk_ids=[c.id for c in chunks],
+                vectors=restored,
+                model_name=active_model_name,
+            )
+            reindexed += 1
+            continue
+
+        # Slow path: re-embed and persist to both DB and local cache
         vectors = embed_texts([c.content for c in chunks])
+        for c, vec in zip(chunks, vectors):
+            c.embedding_blob = vec.astype(np.float32).tobytes()
+            c.embedding_model_name = active_model_name
+            db.add(c)
         vs.save_document_vectors(
             document_id=doc.id,
             chunk_ids=[c.id for c in chunks],
@@ -243,8 +272,16 @@ def retrieve_chunks(
     pool_k = min(max(top_k * 4, 24), len(all_chunks))
     wants_refs = _query_wants_references(query)
 
-    # Calibrated relevance thresholds (avoids returning irrelevant noise just to fill top_k)
-    sem_threshold = min_semantic_score if min_semantic_score is not None else (0.22 if is_true_semantic else 0.08)
+    # Calibrated relevance thresholds per embedding model family
+    # (gemini-embedding-001 has a higher baseline cosine floor than MiniLM on unrelated text)
+    if min_semantic_score is not None:
+        sem_threshold = min_semantic_score
+    elif not is_true_semantic:
+        sem_threshold = 0.08
+    elif active_model.startswith("gemini/"):
+        sem_threshold = 0.56
+    else:
+        sem_threshold = 0.22
     kw_raw_threshold = 0.25
 
     semantic_scores: Dict[int, float] = {}
@@ -324,7 +361,7 @@ def retrieve_chunks(
             # Drop ultra-weak noise if only weak lexical OR weak semantic match
             sem_s = semantic_scores.get(cid, 0.0)
             kw_s = keyword_scores.get(cid, 0.0)
-            if is_true_semantic and sem_s < 0.22 and kw_s < 0.30:
+            if is_true_semantic and sem_s < sem_threshold and kw_s < 0.30:
                 continue
             scored_items.append((cid, float(norm_rrf)))
         fused = sorted(scored_items, key=lambda x: x[1], reverse=True)

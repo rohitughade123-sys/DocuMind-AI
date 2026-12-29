@@ -63,6 +63,18 @@ def init_db():
                 with engine.begin() as conn:
                     for stmt in migrations:
                         conn.execute(text(stmt))
+        if "chunks" in insp.get_table_names():
+            ccols = {c["name"] for c in insp.get_columns("chunks")}
+            cmigrations = []
+            if "embedding_blob" not in ccols:
+                blob_type = "BYTEA" if not is_sqlite else "BLOB"
+                cmigrations.append(f"ALTER TABLE chunks ADD COLUMN embedding_blob {blob_type}")
+            if "embedding_model_name" not in ccols:
+                cmigrations.append("ALTER TABLE chunks ADD COLUMN embedding_model_name VARCHAR(120)")
+            if cmigrations:
+                with engine.begin() as conn:
+                    for stmt in cmigrations:
+                        conn.execute(text(stmt))
     except Exception:
         pass
 

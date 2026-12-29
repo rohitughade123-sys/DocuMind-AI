@@ -45,7 +45,10 @@ class Settings(BaseSettings):
     ALLOWED_EXTENSIONS: List[str] = [".pdf", ".docx", ".pptx", ".xlsx", ".txt"]
 
     # Embeddings & Retrieval
+    EMBEDDING_PROVIDER: str = "local"  # local | gemini
     EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
+    GEMINI_EMBEDDING_DIM: int = 768
     USE_SENTENCE_TRANSFORMERS: bool = True
     USE_CROSS_ENCODER: bool = False
     CROSS_ENCODER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
@@ -67,6 +70,11 @@ class Settings(BaseSettings):
     MAX_DOCS_PER_SESSION: int = 10
     MAX_SESSION_STORAGE_MB: int = 50
     MAX_AI_CALLS_PER_SESSION: int = 25
+
+    # Optional persistent object storage (Supabase Storage REST API — free tier, no card required)
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_KEY: str = ""
+    SUPABASE_STORAGE_BUCKET: str = "documind-uploads"
 
     # CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"

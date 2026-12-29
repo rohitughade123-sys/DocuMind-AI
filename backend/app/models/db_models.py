@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     JSON,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -130,8 +131,10 @@ class Chunk(Base):
     char_start = Column(Integer, default=0)
     char_end = Column(Integer, default=0)
     section_heading = Column(String(300), default="")
-    content_type = Column(String(30), default="text")  # text, table
+    content_type = Column(String(30), default="text")  # text, table, reference, toc
     prompt_injection_flagged = Column(Boolean, default=False)
+    embedding_blob = Column(LargeBinary, nullable=True)  # Persistent float32 vector bytes
+    embedding_model_name = Column(String(120), nullable=True)
 
     document = relationship("Document", back_populates="chunks")
 

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.db_models import SavedSearch
 from app.schemas.api_schemas import SearchRequest
+from app.services.embeddings import EmbeddingAPIError
 from app.services.ingestion import log_activity
 from app.services.retriever import retrieve_chunks
 
@@ -12,20 +13,23 @@ router = APIRouter(prefix="/api/search", tags=["search"])
 
 @router.post("")
 def search_documents(payload: SearchRequest, db: Session = Depends(get_db)):
-    res = retrieve_chunks(
-        db=db,
-        workspace_id=payload.workspace_id,
-        query=payload.query,
-        top_k=payload.top_k,
-        mode=payload.mode,
-        document_ids=payload.document_ids,
-        collection_id=payload.collection_id,
-        file_types=payload.file_types,
-        page_number=payload.page_number,
-        category=payload.category,
-        date_from=payload.date_from,
-        date_to=payload.date_to,
-    )
+    try:
+        res = retrieve_chunks(
+            db=db,
+            workspace_id=payload.workspace_id,
+            query=payload.query,
+            top_k=payload.top_k,
+            mode=payload.mode,
+            document_ids=payload.document_ids,
+            collection_id=payload.collection_id,
+            file_types=payload.file_types,
+            page_number=payload.page_number,
+            category=payload.category,
+            date_from=payload.date_from,
+            date_to=payload.date_to,
+        )
+    except EmbeddingAPIError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     if payload.save_search:
         db.add(
             SavedSearch(

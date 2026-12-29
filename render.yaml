@@ -1,0 +1,44 @@
+# Render Blueprint for DocuMind AI Backend (Free Tier Only - $0/mo, no billing)
+services:
+  - type: web
+    name: documind-ai-backend
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: PUBLIC_SESSION_MODE
+        value: "true"
+      - key: LLM_PROVIDER
+        value: "gemini"
+      - key: GEMINI_MODEL
+        value: "gemini-2.5-flash"
+      - key: EMBEDDING_PROVIDER
+        value: "gemini"
+      - key: GEMINI_EMBEDDING_MODEL
+        value: "gemini-embedding-001"
+      - key: GEMINI_EMBEDDING_DIM
+        value: "768"
+      - key: USE_SENTENCE_TRANSFORMERS
+        value: "false"
+      - key: SESSION_TIMEOUT_MINUTES
+        value: "30"
+      - key: MAX_DOCS_PER_SESSION
+        value: "10"
+      - key: MAX_SESSION_STORAGE_MB
+        value: "50"
+      - key: MAX_AI_CALLS_PER_SESSION
+        value: "25"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: "documind-uploads"
+      - key: CORS_ORIGINS
+        sync: false
