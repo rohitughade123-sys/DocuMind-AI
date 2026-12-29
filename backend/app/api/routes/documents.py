@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
@@ -143,7 +144,10 @@ async def upload_documents(
         existing_count += 1
         existing_bytes += len(content)
         if process_sync:
-            doc = process_document(db, doc.id)
+            # Run CPU-heavy parsing/embedding in a worker thread so the asyncio event loop
+            # stays responsive to Render's /api/health checks during uploads.
+            await run_in_threadpool(_bg_process, doc.id)
+            db.refresh(doc)
         else:
             background_tasks.add_task(_bg_process, doc.id)
         results.append({"document": _serialize_doc(doc), "duplicate": False, "message": doc.status_message})
