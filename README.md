@@ -2,6 +2,12 @@
 
 **Advanced Document Intelligence, Research & Learning Platform**
 
+**Live Public App (No Login Required):** [https://documind-ai-opal.vercel.app](https://documind-ai-opal.vercel.app)  
+**Backend API Health:** [https://documind-ai-backend-4rws.onrender.com/api/health](https://documind-ai-backend-4rws.onrender.com/api/health)  
+**Monthly Cost:** **₹0 / $0** (Vercel Hobby Free + Render Free + Supabase Free + Gemini Free Tier)
+
+> *Note:* Render Free spins down after 15 minutes of inactivity — the first request after idle may take ~50 seconds to wake up. All visitor workspaces are temporary and automatically deleted on close or after 30 minutes of inactivity.
+
 DocuMind AI is a full-stack NLP, LLM, and Hybrid RAG workspace built for students, researchers, and professionals. Upload PDFs, DOCX, PPTX, XLSX, and TXT files to search by meaning or exact keyword, chat with verified inline page citations, render mathematical equations cleanly with KaTeX, generate grounded quizzes and study notes, analyze research papers, extract structured JSON, and explore an evidence-backed knowledge graph.
 
 ---
